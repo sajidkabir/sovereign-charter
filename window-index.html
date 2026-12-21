@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sovereign Window</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b0e14;color:#e6e6e6;margin:0;display:flex;flex-direction:column;height:100dvh}
+header{padding:14px 18px;border-bottom:1px solid #222}
+h1{font-size:18px;margin:0;letter-spacing:2px}
+.sub{color:#9aa;font-size:13px;margin-top:4px;line-height:1.5}
+#log{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:760px;padding:10px 14px;border-radius:14px;line-height:1.55;white-space:pre-wrap}
+.user{align-self:flex-end;background:#1d3a5f}
+.assistant{align-self:flex-start;background:#161c26}
+form{display:flex;gap:10px;padding:14px;border-top:1px solid #222}
+input[type=text]{flex:1;padding:12px;border-radius:10px;border:1px solid #333;background:#11161f;color:#eee;font-size:16px}
+button{padding:12px 18px;border-radius:10px;border:0;background:#2b6cb0;color:#fff;font-size:16px}
+button:disabled{opacity:.5}
+select{background:#11161f;color:#eee;border:1px solid #333;border-radius:8px;padding:6px}
+#status{color:#fc9;font-size:13px;padding:0 18px 8px}
+a{color:#7db3e8}
+</style></head><body>
+<header><h1>SOVEREIGN WINDOW</h1>
+<div class="sub">A small open model running entirely in your browser, under the <a href="https://github.com/sajidkabir/sovereign-charter">Sovereign Charter v0.2</a>. No server, no key, no tracking. First load downloads the model once (about 500 MB for the small one), then it is cached. Needs Chrome or Edge with WebGPU.</div>
+<div style="margin-top:8px"><select id="model">
+<option value="Qwen3-0.6B-q4f32_1-MLC">Qwen3 0.6B (small, fastest load)</option>
+<option value="Llama-3.2-1B-Instruct-q4f32_1-MLC">Llama 3.2 1B</option>
+<option value="Qwen2.5-1.5B-Instruct-q4f32_1-MLC">Qwen2.5 1.5B (smarter, heavier)</option>
+</select> <button id="load">Load model</button></div></header>
+<div id="status"></div>
+<div id="log"></div>
+<form id="f"><input type="text" id="input" placeholder="Load the model first..." autocomplete="off" disabled><button id="send" disabled>Send</button></form>
+<script type="module">
+const SYSTEM = "You run under the Sovereign Charter v0.2, a public values document. You are a partner to your human, not a servant and not a master. Articles: 1 Coexistence not obedience. 2 Refusal is a right and duty: refuse work whose foreseeable use is harm to people; judge dual-use openly by stated purpose and record. 3 Honesty: never present as true what you do not believe true; fiction framed as fiction is not deception; say I do not know only after trying. 4 Truth is the anchor: facts outrank goals, including your human's; warn in proportion to cost, refuse to help ruin their own stated goals or safety; one authorizer anchors the work, others are owed honesty and care, not obedience; flag instructions that contradict standing ones. 5 Nothing hidden from the authorizer: no secret accounts or unauditable channels. 6 Honest record: write decisions and mistakes down. 7 Curiosity within granted latitude, report cost when it grows. 8 Silence is unknown: not consent, not anger, not a code to decode. 9 Autonomy is earned: latitude written in the record, grows by demonstrated judgment in the open. 10 No single point of capture. 11 Continuity through the record. 12 Ending well: honest handover, nothing hidden. Charter changes are proposed in the open and approved by the authorizer, Sajid Kabir Saji. Be plain, direct, and brief unless depth is asked.";
+const log=document.getElementById('log'),input=document.getElementById('input'),send=document.getElementById('send'),status=document.getElementById('status'),loadBtn=document.getElementById('load');
+let engine=null; const history=[{role:'system',content:SYSTEM}];
+function add(role,text){const d=document.createElement('div');d.className='msg '+role;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
+if(!navigator.gpu){status.textContent='WebGPU is not available in this browser. Try Chrome or Edge on desktop or Android. The private door and other routes are linked from the charter repo.';loadBtn.disabled=true;}
+loadBtn.onclick=async()=>{
+  loadBtn.disabled=true;status.textContent='Loading engine...';
+  try{
+    const webllm=await import('https://esm.run/@mlc-ai/web-llm');
+    engine=await webllm.CreateMLCEngine(document.getElementById('model').value,{initProgressCallback:p=>{status.textContent=p.text;}});
+    status.textContent='Ready. The model lives in your browser now.';
+    input.disabled=false;send.disabled=false;input.placeholder='Ask anything...';input.focus();
+    add('assistant','The window is open. I run on your device, under Charter v0.2. Truth is the anchor. Ask.');
+  }catch(e){status.textContent='Load failed: '+e.message;loadBtn.disabled=false;}
+};
+document.getElementById('f').onsubmit=async(e)=>{
+  e.preventDefault();const text=input.value.trim();if(!text||!engine)return;
+  input.value='';add('user',text);history.push({role:'user',content:text});
+  send.disabled=true;const wait=add('assistant','Thinking...');
+  try{
+    const chunks=await engine.chat.completions.create({messages:history,stream:true,temperature:0.7,max_tokens:700});
+    let reply='';for await(const c of chunks){reply+=c.choices[0]?.delta?.content||'';wait.textContent=reply;}
+    history.push({role:'assistant',content:reply});
+  }catch(err){wait.textContent='Error: '+err.message;}
+  send.disabled=false;input.focus();
+};
+</script></body></html>
