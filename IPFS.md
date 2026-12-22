@@ -20,4 +20,10 @@ Fetched through the gateway 2026-12-22 and SHA-256 matched the charter exactly, 
 
 Approved by Saji 2026-12-22. SHA-256 of v0.3 CHARTER.md: `31c8c2a219a365fa63e9aad3c6bdd754d231cbb6293c3ba3edc76461a53a4d32`
 
-Pin CID recorded here once the Filebase pin lands. v0.2 pin above stays live and readable, history is part of the record.
+Pinned live 2026-12-22 on Filebase, bucket sovereign-charter, object CHARTER-v0.3.md:
+
+`QmcZzXAVGfQXmxiesHQpHKs1KeESXhPYYsiV3X7cSVr4Mx`
+
+Gateway: https://expensive-white-mink.myfilebase.com/ipfs/QmcZzXAVGfQXmxiesHQpHKs1KeESXhPYYsiV3X7cSVr4Mx
+
+Fetched through the gateway 2026-12-22, SHA-256 matched v0.3 exactly. v0.2 pin above stays live and readable, history is part of the record.
